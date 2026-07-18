@@ -40,6 +40,8 @@ public class OpenRouterClient : IDisposable
             throw new ArgumentException("API key is required", nameof(options));
         }
 
+        ValidateBaseUrl(options.BaseUrl);
+
         _logCallback = options.OnLogMessage;
         _enableDebugLogging = options.EnableDebugLogging;
 
@@ -303,6 +305,31 @@ public class OpenRouterClient : IDisposable
         {
             _logCallback?.Invoke(message);
         }
+    }
+
+    private static void ValidateBaseUrl(string baseUrl)
+    {
+        if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var uri))
+        {
+            throw new ArgumentException(
+                $"BaseUrl must be a valid absolute URL, but was '{baseUrl}'.", nameof(baseUrl));
+        }
+
+        // HTTPS is always allowed. Plaintext HTTP is only permitted for localhost/loopback so the
+        // bearer API key is never transmitted unencrypted over a network connection.
+        if (uri.Scheme == Uri.UriSchemeHttps)
+        {
+            return;
+        }
+
+        if (uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback)
+        {
+            return;
+        }
+
+        throw new ArgumentException(
+            $"BaseUrl must use HTTPS so the API key stays encrypted in transit; plaintext HTTP is only allowed for localhost. Provided: '{baseUrl}'.",
+            nameof(baseUrl));
     }
 
     public void Dispose()
