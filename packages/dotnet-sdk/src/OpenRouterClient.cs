@@ -15,6 +15,7 @@ public class OpenRouterClient : IDisposable
     private readonly bool _disposeHttpClient;
     private readonly Action<string>? _logCallback;
     private readonly bool _enableDebugLogging;
+    private readonly bool _exposeSseErrorDetails;
     private readonly JsonSerializerOptions _jsonOptions;
 
     // Handler classes for specialized functionality
@@ -28,6 +29,9 @@ public class OpenRouterClient : IDisposable
 
     // Internal accessor for testing
     internal ObjectGenerator ObjectGeneratorForTesting => _objectGenerator;
+
+    // Internal accessor for the SSE streaming extensions
+    internal bool ExposeSseErrorDetails => _exposeSseErrorDetails;
 
     public OpenRouterClient(string apiKey) : this(new OpenRouterClientOptions { ApiKey = apiKey })
     {
@@ -44,6 +48,7 @@ public class OpenRouterClient : IDisposable
 
         _logCallback = options.OnLogMessage;
         _enableDebugLogging = options.EnableDebugLogging;
+        _exposeSseErrorDetails = options.ExposeSseErrorDetails;
 
         if (options.HttpClient != null)
         {

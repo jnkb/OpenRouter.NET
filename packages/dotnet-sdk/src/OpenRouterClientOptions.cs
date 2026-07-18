@@ -16,5 +16,13 @@ public class OpenRouterClientOptions
     /// this is disabled by default and should only be turned on for local debugging.
     /// </summary>
     public bool EnableDebugLogging { get; set; } = false;
+
+    /// <summary>
+    /// When enabled, server-sent event error responses produced by the SSE streaming extensions
+    /// include the exception message and full stack trace. This discloses internal details to the
+    /// connected client, so it is disabled by default (a generic error message is sent instead) and
+    /// should only be enabled in trusted/development environments.
+    /// </summary>
+    public bool ExposeSseErrorDetails { get; set; } = false;
 }
 

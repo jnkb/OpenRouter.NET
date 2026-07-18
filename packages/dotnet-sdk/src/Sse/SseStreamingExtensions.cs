@@ -287,13 +287,19 @@ public static class SseStreamingExtensions
         }
         catch (Exception ex)
         {
+            // Only expose exception details (message + stack trace) to the connected client when the
+            // caller explicitly opted in via OpenRouterClientOptions.ExposeSseErrorDetails. Otherwise a
+            // generic message is sent so internal structure and other users' content are not leaked.
+            // The original exception is unaffected server-side.
+            var exposeDetails = client.ExposeSseErrorDetails;
+
             var errorEvent = new ErrorEvent
             {
                 Type = SseEventType.Error,
                 ChunkIndex = -1,
                 ElapsedMs = 0,
-                Message = ex.Message,
-                Details = ex.ToString()
+                Message = exposeDetails ? ex.Message : "An error occurred while processing the request.",
+                Details = exposeDetails ? ex.ToString() : null
             };
 
             await writer.WriteEventAsync(errorEvent, cancellationToken);
