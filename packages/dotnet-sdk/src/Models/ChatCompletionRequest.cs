@@ -81,7 +81,10 @@ public class ChatCompletionRequest
 
     [JsonPropertyName("reasoning")]
     public ReasoningConfig? Reasoning { get; set; }
-    
+
+    [JsonPropertyName("session_id")]
+    public string? SessionId { get; set; }
+
     [JsonIgnore]
     public ToolLoopConfig? ToolLoopConfig { get; set; }
 }
