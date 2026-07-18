@@ -219,7 +219,7 @@ public class OpenRouterClient : IDisposable
 
     public async Task<GenerationInfo> GetGenerationAsync(string generationId, CancellationToken cancellationToken = default)
     {
-        var request = new HttpRequestMessage(HttpMethod.Get, $"{_httpHandler.BaseUrl}/generation?id={generationId}");
+        var request = new HttpRequestMessage(HttpMethod.Get, $"{_httpHandler.BaseUrl}/generation?id={Uri.EscapeDataString(generationId)}");
         _httpHandler.AddHeaders(request);
 
         try
