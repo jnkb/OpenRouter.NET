@@ -14,6 +14,7 @@ public class OpenRouterClient : IDisposable
     private readonly HttpClient _httpClient;
     private readonly bool _disposeHttpClient;
     private readonly Action<string>? _logCallback;
+    private readonly bool _enableDebugLogging;
     private readonly JsonSerializerOptions _jsonOptions;
 
     // Handler classes for specialized functionality
@@ -40,6 +41,7 @@ public class OpenRouterClient : IDisposable
         }
 
         _logCallback = options.OnLogMessage;
+        _enableDebugLogging = options.EnableDebugLogging;
 
         if (options.HttpClient != null)
         {
@@ -125,20 +127,26 @@ public class OpenRouterClient : IDisposable
         var response = await _httpHandler.HttpClient.SendAsync(httpRequest, cancellationToken);
         var responseContent = await response.Content.ReadAsStringAsync();
 
-        Log($"OpenRouter API Response: {responseContent}");
+        LogDebug($"OpenRouter API Response: {responseContent}");
 
         await _httpHandler.HandleErrorResponse(response);
 
         try
         {
             var result = JsonSerializer.Deserialize<ChatCompletionResponse>(responseContent, _jsonOptions)!;
-            Log($"Deserialized response - Choices count: {result?.Choices?.Count ?? 0}");
+            LogDebug($"Deserialized response - Choices count: {result?.Choices?.Count ?? 0}");
             return result;
         }
         catch (JsonException ex)
         {
             Log($"JSON parsing error: {ex.Message}");
-            throw new OpenRouterException($"Failed to parse OpenRouter API response: {ex.Message}. Response content: '{responseContent}'", ex);
+
+            // Avoid leaking the full response body (which can contain PII) in exception messages.
+            // The raw content is only appended when debug logging is explicitly enabled.
+            var message = _enableDebugLogging
+                ? $"Failed to parse OpenRouter API response: {ex.Message}. Response content: '{responseContent}'"
+                : $"Failed to parse OpenRouter API response: {ex.Message}";
+            throw new OpenRouterException(message, ex);
         }
     }
 
@@ -287,6 +295,14 @@ public class OpenRouterClient : IDisposable
     private void Log(string message)
     {
         _logCallback?.Invoke(message);
+    }
+
+    private void LogDebug(string message)
+    {
+        if (_enableDebugLogging)
+        {
+            _logCallback?.Invoke(message);
+        }
     }
 
     public void Dispose()
